@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: users
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - displayName: string
+    //   - photoURL: string
+    //   - role: string (enum: ['buyer', 'seller'])
+    //
+    // Collection: products
+    //   - name: string (required)
+    //   - description: string
+    //   - imageURL: string
+    //   - startingPrice: number (required)
+    //   - currentBid: number (required)
+    //   - highestBidderId: string (optional)
+    //   - sellerId: string (required)
+    //   - status: string (enum: ['upcoming', 'active', 'closed'])
+    //   - endTime: timestamp (required)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: products/{productId}/bids
+    //   - productId: string (required)
+    //   - bidderId: string (required)
+    //   - bidderName: string
+    //   - amount: number (required)
+    //   - timestamp: timestamp (required)
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.email is string && isValidEmail(data.email) &&
+             data.role in ['buyer', 'seller'];
+    }
+
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.startingPrice is number && data.startingPrice >= 0 &&
+             data.sellerId == request.auth.uid &&
+             data.status in ['upcoming', 'active', 'closed'];
+    }
+
+    function isValidBid(data, productData) {
+      return data.productId is string &&
+             data.bidderId == request.auth.uid &&
+             data.amount is number &&
+             data.amount > productData.currentBid &&
+             productData.status == 'active';
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+      
+      match /wishlist/{productId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidProduct(request.resource.data);
+      allow update: if isAuthenticated() && (
+        // Seller can update their own product
+        (resource.data.sellerId == request.auth.uid && isValidProduct(request.resource.data)) ||
+        // Buyer can update bid info
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentBid', 'highestBidderId']) &&
+          request.resource.data.currentBid > resource.data.currentBid &&
+          request.resource.data.highestBidderId == request.auth.uid &&
+          resource.data.status == 'active'
+        )
+      );
+      allow delete: if isAuthenticated() && resource.data.sellerId == request.auth.uid;
+
+      match /bids/{bidId} {
+        allow read: if true;
+        allow create: if isAuthenticated() && isValidBid(request.resource.data, get(/databases/$(database)/documents/products/$(productId)).data);
+      }
+    }
+  }
+}
