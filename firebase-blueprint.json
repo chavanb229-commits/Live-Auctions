@@ -55,6 +55,25 @@
         "addedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["productId", "addedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A completed auction order and payment",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "buyerId": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "buyerEmail": { "type": "string" },
+        "finalPrice": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid"] },
+        "paymentMethod": { "type": "string" },
+        "orderDate": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "sellerId", "buyerId", "finalPrice", "paymentStatus", "orderDate"]
     }
   },
   "firestore": {
@@ -73,6 +92,10 @@
     "/users/{userId}/wishlist/{productId}": {
       "schema": "WishlistItem",
       "description": "User's wishlist items"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Completed auction orders"
     }
   }
 }

@@ -5,7 +5,7 @@ import { db } from '../firebase';
 import { Product, Bid } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { formatDistanceToNow, isPast } from 'date-fns';
-import { ArrowLeft, Gavel, Heart, Share2, Timer, User, TrendingUp, History } from 'lucide-react';
+import { ArrowLeft, Gavel, Heart, Share2, Timer, User, TrendingUp, History, Trophy, CreditCard, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 const ProductDetails: React.FC = () => {
@@ -144,6 +144,8 @@ const ProductDetails: React.FC = () => {
   }
 
   const isEnded = isPast(new Date(product.endTime));
+  const isWinner = isEnded && product.highestBidderId === user?.uid;
+  const isPaid = product.paymentStatus === 'paid';
 
   return (
     <div className="pb-32 bg-white min-h-screen">
@@ -173,21 +175,54 @@ const ProductDetails: React.FC = () => {
         <div className="absolute bottom-6 left-6 right-6">
           <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 flex items-center justify-between shadow-xl">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-orange-100 text-orange-600 rounded-xl flex items-center justify-center">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isEnded ? 'bg-gray-100 text-gray-400' : 'bg-orange-100 text-orange-600'}`}>
                 <Timer size={20} />
               </div>
               <div>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Time Remaining</p>
-                <p className="text-sm font-black text-gray-900">{timeLeft}</p>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{isEnded ? 'Auction Status' : 'Time Remaining'}</p>
+                <p className={`text-sm font-black ${isEnded ? 'text-gray-400' : 'text-gray-900'}`}>{timeLeft}</p>
               </div>
             </div>
             <div className="text-right">
-              <p className="text-[10px] font-bold text-orange-500 uppercase tracking-widest">Current Bid</p>
+              <p className="text-[10px] font-bold text-orange-500 uppercase tracking-widest">{isEnded ? 'Final Price' : 'Current Bid'}</p>
               <p className="text-xl font-black text-gray-900">${product.currentBid}</p>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Winner Banner */}
+      {isWinner && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mx-6 mt-6 p-6 bg-orange-600 rounded-3xl text-white shadow-xl shadow-orange-200 flex items-center justify-between"
+        >
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+              <Trophy size={24} />
+            </div>
+            <div>
+              <h3 className="font-black text-lg">You Won!</h3>
+              <p className="text-orange-100 text-xs font-bold uppercase tracking-widest">{isPaid ? 'Payment Completed' : 'Payment Pending'}</p>
+            </div>
+          </div>
+          {!isPaid && (
+            <button
+              onClick={() => navigate(`/payment/${product.id}`)}
+              className="px-6 py-3 bg-white text-orange-600 rounded-xl font-black text-sm hover:bg-orange-50 transition-all active:scale-[0.98]"
+            >
+              Pay Now
+            </button>
+          )}
+          {isPaid && (
+            <div className="flex items-center gap-2 text-orange-100 font-black text-sm">
+              <CheckCircle size={20} />
+              Paid
+            </div>
+          )}
+        </motion.div>
+      )}
 
       {/* Content */}
       <div className="px-6 pt-8">

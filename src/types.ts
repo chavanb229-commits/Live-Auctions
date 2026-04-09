@@ -9,6 +9,7 @@ export interface UserProfile {
 }
 
 export type ProductStatus = 'upcoming' | 'active' | 'closed';
+export type PaymentStatus = 'pending' | 'paid';
 
 export interface Product {
   id: string;
@@ -20,8 +21,23 @@ export interface Product {
   highestBidderId: string | null;
   sellerId: string;
   status: ProductStatus;
+  paymentStatus?: PaymentStatus;
   endTime: string; // ISO 8601
   createdAt: string; // ISO 8601
+}
+
+export interface Order {
+  id: string;
+  productId: string;
+  productName: string;
+  sellerId: string;
+  buyerId: string;
+  buyerName: string;
+  buyerEmail: string;
+  finalPrice: number;
+  paymentStatus: PaymentStatus;
+  paymentMethod?: string;
+  orderDate: string; // ISO 8601
 }
 
 export interface Bid {

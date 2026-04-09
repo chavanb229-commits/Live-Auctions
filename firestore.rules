@@ -96,6 +96,11 @@ service cloud.firestore {
           request.resource.data.currentBid > resource.data.currentBid &&
           request.resource.data.highestBidderId == request.auth.uid &&
           resource.data.status == 'active'
+        ) ||
+        // Update payment status
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentStatus']) &&
+          (resource.data.highestBidderId == request.auth.uid || resource.data.sellerId == request.auth.uid)
         )
       );
       allow delete: if isAuthenticated() && resource.data.sellerId == request.auth.uid;
@@ -104,6 +109,12 @@ service cloud.firestore {
         allow read: if true;
         allow create: if isAuthenticated() && isValidBid(request.resource.data, get(/databases/$(database)/documents/products/$(productId)).data);
       }
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.buyerId == request.auth.uid;
+      allow update: if isAuthenticated() && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid);
     }
   }
 }

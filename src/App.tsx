@@ -8,6 +8,8 @@ import PastAuctions from './pages/PastAuctions';
 import Account from './pages/Account';
 import ProductDetails from './pages/ProductDetails';
 import Sell from './pages/Sell';
+import PaymentPage from './pages/PaymentPage';
+import SellerDashboard from './pages/SellerDashboard';
 
 export default function App() {
   return (
@@ -21,6 +23,8 @@ export default function App() {
             <Route path="/account" element={<Account />} />
             <Route path="/product/:id" element={<ProductDetails />} />
             <Route path="/sell" element={<Sell />} />
+            <Route path="/payment/:id" element={<PaymentPage />} />
+            <Route path="/seller-dashboard" element={<SellerDashboard />} />
           </Routes>
           <BottomNav />
         </div>
